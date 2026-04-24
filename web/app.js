@@ -9,10 +9,45 @@ const stockInput = document.getElementById("stock");
 const tableBody = document.getElementById("table-body");
 const cancelEditBtn = document.getElementById("cancel-edit");
 
-async function loadItems() {
-  const res = await fetch(API_BASE);
+const searchInput = document.getElementById("search");
+const searchBtn = document.getElementById("search-btn");
+const categoryFilter = document.getElementById("category-filter");
+const resetBtn = document.getElementById("reset-btn");
+
+let currentSearch = "";
+let currentCategory = "";
+
+async function loadItems(search = "", category = "") {
+  let url = API_BASE;
+  const params = new URLSearchParams();
+  if (search) params.append("search", search);
+  if (category) params.append("category", category);
+  if (params.toString()) url += "?" + params.toString();
+
+  const res = await fetch(url);
   const items = await res.json();
   renderTable(items);
+}
+
+async function loadCategories() {
+  const res = await fetch(`${API_BASE}/categories`);
+  const categories = await res.json();
+  
+  const currentValue = categoryFilter.value;
+  categoryFilter.innerHTML = '<option value="">全部分类</option>';
+  
+  for (const cat of categories) {
+    const option = document.createElement("option");
+    option.value = cat;
+    option.textContent = cat;
+    if (cat === currentValue) option.selected = true;
+    categoryFilter.appendChild(option);
+  }
+}
+
+function refreshWithFilters() {
+  loadItems(currentSearch, currentCategory);
+  loadCategories();
 }
 
 function renderTable(items) {
@@ -65,11 +100,36 @@ form.addEventListener("submit", async (e) => {
   }
 
   resetForm();
-  await loadItems();
+  refreshWithFilters();
 });
 
 cancelEditBtn.addEventListener("click", () => {
   resetForm();
+});
+
+searchBtn.addEventListener("click", () => {
+  currentSearch = searchInput.value.trim();
+  refreshWithFilters();
+});
+
+searchInput.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") {
+    currentSearch = searchInput.value.trim();
+    refreshWithFilters();
+  }
+});
+
+categoryFilter.addEventListener("change", () => {
+  currentCategory = categoryFilter.value;
+  refreshWithFilters();
+});
+
+resetBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  categoryFilter.value = "";
+  currentSearch = "";
+  currentCategory = "";
+  refreshWithFilters();
 });
 
 tableBody.addEventListener("click", async (e) => {
@@ -87,7 +147,7 @@ tableBody.addEventListener("click", async (e) => {
       alert("删除失败。");
       return;
     }
-    await loadItems();
+    refreshWithFilters();
     return;
   }
 
@@ -107,4 +167,4 @@ function resetForm() {
   form.reset();
 }
 
-loadItems();
+refreshWithFilters();

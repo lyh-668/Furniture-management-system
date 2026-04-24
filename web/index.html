@@ -39,6 +39,20 @@
 
     <section class="card">
       <h2>家具列表</h2>
+      <div class="search-filter">
+        <div class="search-box">
+          <label for="search">搜索</label>
+          <input id="search" placeholder="搜索名称或分类..." />
+          <button id="search-btn">搜索</button>
+        </div>
+        <div class="filter-box">
+          <label for="category-filter">分类筛选</label>
+          <select id="category-filter">
+            <option value="">全部分类</option>
+          </select>
+          <button id="reset-btn">重置</button>
+        </div>
+      </div>
       <table>
         <thead>
           <tr>
