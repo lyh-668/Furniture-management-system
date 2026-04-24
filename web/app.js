@@ -33,7 +33,7 @@ async function loadCategories() {
   const res = await fetch(`${API_BASE}/categories`);
   const categories = await res.json();
   
-  const currentValue = categoryFilter.value;
+  const currentValue = currentCategory || categoryFilter.value;
   categoryFilter.innerHTML = '<option value="">全部分类</option>';
   
   for (const cat of categories) {
@@ -43,11 +43,19 @@ async function loadCategories() {
     if (cat === currentValue) option.selected = true;
     categoryFilter.appendChild(option);
   }
+  
+  if (currentValue && categories.includes(currentValue)) {
+    categoryFilter.value = currentValue;
+  }
 }
 
-function refreshWithFilters() {
+function refreshItems() {
   loadItems(currentSearch, currentCategory);
-  loadCategories();
+}
+
+async function refreshWithFilters() {
+  await loadCategories();
+  refreshItems();
 }
 
 function renderTable(items) {
@@ -109,19 +117,19 @@ cancelEditBtn.addEventListener("click", () => {
 
 searchBtn.addEventListener("click", () => {
   currentSearch = searchInput.value.trim();
-  refreshWithFilters();
+  refreshItems();
 });
 
 searchInput.addEventListener("keypress", (e) => {
   if (e.key === "Enter") {
     currentSearch = searchInput.value.trim();
-    refreshWithFilters();
+    refreshItems();
   }
 });
 
 categoryFilter.addEventListener("change", () => {
   currentCategory = categoryFilter.value;
-  refreshWithFilters();
+  refreshItems();
 });
 
 resetBtn.addEventListener("click", () => {
@@ -129,7 +137,7 @@ resetBtn.addEventListener("click", () => {
   categoryFilter.value = "";
   currentSearch = "";
   currentCategory = "";
-  refreshWithFilters();
+  refreshItems();
 });
 
 tableBody.addEventListener("click", async (e) => {
