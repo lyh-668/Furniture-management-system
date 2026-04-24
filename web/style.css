@@ -83,3 +83,47 @@ td button {
 .danger {
   background: #dc2626;
 }
+
+.search-filter {
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.search-box,
+.filter-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-box label,
+.filter-box label {
+  white-space: nowrap;
+  color: #334155;
+}
+
+.search-box input,
+.filter-box select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+}
+
+.filter-box select {
+  min-width: 120px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.search-box button,
+.filter-box button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.filter-box button {
+  background: #64748b;
+}

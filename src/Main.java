@@ -48,6 +48,38 @@ public class Main {
         STORE.add(new Furniture(ID_GEN.getAndIncrement(), "橡木餐椅", "椅子", 259.0, 12, LocalDateTime.now()));
     }
 
+    private static Map<String, String> parseQueryParams(URI uri) {
+        Map<String, String> params = new HashMap<>();
+        String query = uri.getQuery();
+        if (query != null) {
+            for (String pair : query.split("&")) {
+                int idx = pair.indexOf("=");
+                if (idx > 0) {
+                    String key = pair.substring(0, idx);
+                    String value = pair.substring(idx + 1);
+                    try {
+                        params.put(key, java.net.URLDecoder.decode(value, "UTF-8"));
+                    } catch (java.io.UnsupportedEncodingException e) {
+                        params.put(key, value);
+                    }
+                }
+            }
+        }
+        return params;
+    }
+
+    private static List<String> getAllCategories() {
+        java.util.Set<String> categories = new java.util.HashSet<>();
+        synchronized (STORE) {
+            for (Furniture item : STORE) {
+                categories.add(item.category);
+            }
+        }
+        List<String> result = new ArrayList<>(categories);
+        java.util.Collections.sort(result);
+        return result;
+    }
+
     static class FurnitureHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
@@ -61,6 +93,11 @@ public class Main {
                 URI uri = exchange.getRequestURI();
                 String path = uri.getPath();
                 String method = exchange.getRequestMethod().toUpperCase();
+
+                if ("/api/furniture/categories".equals(path) && "GET".equals(method)) {
+                    handleGetCategories(exchange);
+                    return;
+                }
 
                 if ("/api/furniture".equals(path)) {
                     if ("GET".equals(method)) {
@@ -97,17 +134,54 @@ public class Main {
         }
 
         private void handleList(HttpExchange exchange) throws IOException {
+            URI uri = exchange.getRequestURI();
+            Map<String, String> params = parseQueryParams(uri);
+            String searchKeyword = params.get("search");
+            String categoryFilter = params.get("category");
+
             List<Furniture> snapshot;
             synchronized (STORE) {
                 snapshot = new ArrayList<>(STORE);
             }
-            snapshot.sort(Comparator.comparingInt(a -> a.id));
+
+            List<Furniture> filtered = new ArrayList<>();
+            for (Furniture item : snapshot) {
+                boolean matches = true;
+                if (searchKeyword != null && !searchKeyword.isEmpty()) {
+                    String keyword = searchKeyword.toLowerCase();
+                    if (!item.name.toLowerCase().contains(keyword) && !item.category.toLowerCase().contains(keyword)) {
+                        matches = false;
+                    }
+                }
+                if (categoryFilter != null && !categoryFilter.isEmpty()) {
+                    if (!item.category.equals(categoryFilter)) {
+                        matches = false;
+                    }
+                }
+                if (matches) {
+                    filtered.add(item);
+                }
+            }
+
+            filtered.sort(Comparator.comparingInt(a -> a.id));
 
             StringBuilder sb = new StringBuilder();
             sb.append("[");
-            for (int i = 0; i < snapshot.size(); i++) {
+            for (int i = 0; i < filtered.size(); i++) {
                 if (i > 0) sb.append(",");
-                sb.append(snapshot.get(i).toJson());
+                sb.append(filtered.get(i).toJson());
+            }
+            sb.append("]");
+            sendJson(exchange, 200, sb.toString());
+        }
+
+        private void handleGetCategories(HttpExchange exchange) throws IOException {
+            List<String> categories = getAllCategories();
+            StringBuilder sb = new StringBuilder();
+            sb.append("[");
+            for (int i = 0; i < categories.size(); i++) {
+                if (i > 0) sb.append(",");
+                sb.append("\"").append(escape(categories.get(i))).append("\"");
             }
             sb.append("]");
             sendJson(exchange, 200, sb.toString());
